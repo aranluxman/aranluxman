@@ -4,14 +4,18 @@ A calm personal dashboard for goals, speaking practice, finance guides, and dail
 
 ## Features
 
-- Four sections: Home, Speak, Finance, Me. Swipe left/right (or tap the nav) to move between them
-- Speaking practice: rotating topics, frameworks, and R/S/TH/SH articulation drills
-- Goals with an overall completion percentage and a per-category breakdown, saved automatically
+- Four sections: Home, Speak, Finance, 2027 Goals. Swipe left/right (or tap the nav) to move between them
+- Speak opens on articulation drills (mostly S, a little R, plus an S-blends tab), with a
+  Storytelling tab (Story Showing + Feel / Know / Do) and the 10 secrets, each with day-to-day uses
+- 2027 goals (`src/goals-2027.mjs`) with an overall percentage and per-category breakdown, saved
+  automatically. Home shows one goal per day with one small action to do today
 - Dark and light themes (toggle on the page, or in Settings)
 - Law of the Day on Home (one of the 48 Laws of Power, in order, one per day) that
-  opens the full list at `/laws`, with how-to-use or how-to-defend tips
-- Finance: guides with their own URLs (`/finance`, `/finance/4s-spending-framework`)
-  and auto-saved self-check notes. Deep links rely on Cloudflare Pages' SPA
+  opens the full list at `/laws`, with how-to-use or how-to-defend tips and one real use
+  in each area: business, school, sports & cadets, friends (`src/laws-uses.mjs`)
+- Motivation videos open on Home as a swipeable row (no tap to expand)
+- Finance opens straight into the 4 S's of Spending guide (`/finance` lands on
+  `/finance/4s-spending-framework`) with auto-saved self-check notes. Deep links rely on Cloudflare Pages' SPA
   fallback, so keep the site free of a top-level `404.html`.
 - Supabase URL and key served from the server, never stored in the source or shown in Settings; iOS-friendly PWA metadata
 - Supabase sync for goals, notes, speaking practice, and settings

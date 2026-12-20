@@ -3071,10 +3071,9 @@ input.has-error:focus-visible {
 .rating-star.selected { color: var(--gold); }
 
 /* ============================================================
-   SPEAK — THREE-COLUMN PRACTICE DASHBOARD
-   Left: the practice sandbox (topic + mic). Centre: whichever
-   framework the switcher is on. Right: the ten secrets, kept
-   on screen while you record instead of scrolled away.
+   SPEAK — TWO-COLUMN PRACTICE DASHBOARD
+   Left: articulation drills or storytelling, picked by the tabs.
+   Right: the ten secrets, kept on screen while you practise.
    Stacks to one column on phones; the sidebar only becomes
    sticky once there is a real second axis to pin it against.
    ============================================================ */
@@ -3087,8 +3086,7 @@ input.has-error:focus-visible {
 .speak-new-round { width: 100%; justify-content: center; margin-top: var(--s-3); }
 
 /* Framework switcher -------------------------------------- */
-/* Four tabs in one row where they fit, an even 2x2 where they do not — a
-   flex wrap left the last tab stretched across its own row. */
+/* Two tabs side by side. */
 .speak-mode-tabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -3111,7 +3109,7 @@ input.has-error:focus-visible {
   color: var(--ink);
 }
 
-.speak-framework-split { display: grid; gap: var(--s-4); }
+.speak-framework-split { display: grid; gap: var(--s-4); align-items: start; }
 .speak-example-card h3,
 .speak-reflection-card > h3 {
   font-size: 1.02rem;
@@ -3197,6 +3195,37 @@ input.has-error:focus-visible {
   margin: 0;
 }
 
+.speak-secret-daily-label {
+  color: var(--teal-bright) !important;
+  font-size: 0.7rem !important;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding-bottom: 4px !important;
+}
+.speak-secret-daily {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 12px 12px 54px;
+}
+.speak-secret-daily li { color: var(--muted); font-size: 0.83rem; line-height: 1.5; }
+
+/* S sound how-to in the articulation card */
+.r-how {
+  margin-bottom: var(--s-3);
+  padding: var(--s-3);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+.r-how b { color: var(--ink); }
+body.light-mode .r-how { background: rgba(255, 255, 255, 0.7); }
+.speak-fkd-card .speak-example { margin-top: var(--s-3); }
+
 /* Recording panel ----------------------------------------- */
 .speak-record-button { width: 100%; justify-content: center; margin-top: var(--s-3); }
 .speak-record-button.recording { color: var(--red); border-color: rgba(255, 93, 108, 0.4); }
@@ -3257,9 +3286,8 @@ input.has-error:focus-visible {
 
 @media (min-width: 1180px) {
   .view.active#speakView {
-    /* Sandbox | framework | secrets. The centre column carries the most text,
-       so it takes the extra width rather than splitting it three ways. */
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.7fr) minmax(0, 0.8fr);
+    /* Practice | secrets. The practice column carries the most text. */
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
   .speak-col-secrets {
     position: sticky;
@@ -3469,19 +3497,12 @@ input.has-error:focus-visible {
    a video opens it in a full-screen player dialog.
    --------------------------------------------------------------- */
 .motivation-card { --accent: var(--orange); padding: var(--s-2); }
-.motivation-toggle {
+.motivation-header {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  width: 100%;
-  padding: var(--s-2);
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
+  padding: var(--s-2) var(--s-2) 0;
 }
-.motivation-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .motivation-icon {
   display: grid;
   place-items: center;
@@ -3497,9 +3518,7 @@ input.has-error:focus-visible {
 .motivation-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .motivation-text b { font-size: 1rem; font-weight: 700; }
 .motivation-text small { color: var(--muted); font-size: 0.8rem; }
-.motivation-chevron { width: 18px; height: 18px; color: var(--faint); transition: transform var(--t-base) var(--ease-out); }
-.motivation-toggle[aria-expanded="true"] .motivation-chevron { transform: rotate(90deg); }
-.motivation-videos:not([hidden]) { display: grid; gap: var(--s-3); padding: var(--s-2); }
+.motivation-videos { display: grid; gap: var(--s-3); padding: var(--s-2); }
 .motivation-row {
   display: flex;
   gap: var(--s-3);
@@ -3660,18 +3679,9 @@ input.has-error:focus-visible {
     linear-gradient(135deg, color-mix(in srgb, var(--orange) 12%, transparent), transparent 62%),
     rgba(255, 255, 255, 0.028);
 }
-.basketball-link .practice-link-icon {
-  color: var(--orange);
-  background: color-mix(in srgb, var(--orange) 12%, rgba(0, 0, 0, 0.25));
-  border-color: color-mix(in srgb, var(--orange) 32%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.11),
-    0 0 20px -8px color-mix(in srgb, var(--orange) 70%, transparent);
-}
-.basketball-link:active .practice-link-go { color: var(--orange); }
 @media (min-width: 1000px) {
   .motivation-card { grid-column: 1 / -1; }
-  .basketball-link { grid-column: 1 / -1; margin-block: 0; }
+  .goal-step-card { grid-column: 1 / -1; }
   .motivation-tile { flex-basis: 156px; }
 }
 
@@ -3721,6 +3731,74 @@ input.has-error:focus-visible {
 }
 .law-day-tip b { color: var(--teal); }
 .law-day-card.is-defend .law-day-tip b { color: var(--red); }
+.law-day-uses-label {
+  margin-top: var(--s-1);
+  color: var(--faint);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.law-day-uses, .law-uses { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.law-day-uses li, .law-uses li {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-2) var(--s-3);
+  border-radius: 10px;
+  border-left: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  background: rgba(0, 0, 0, 0.16);
+  color: var(--ink);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.law-use-area {
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.law-example .law-uses { margin-top: var(--s-2); }
+body.light-mode .law-day-uses li,
+body.light-mode .law-uses li { background: rgba(255, 255, 255, 0.7); }
+
+/* Today's goal step on Home: one goal, one action. */
+.goal-step-card {
+  --accent: var(--teal);
+  display: grid;
+  gap: var(--s-2);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+    var(--card-2);
+}
+.goal-step-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.goal-step-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.goal-step-label svg { width: 15px; height: 15px; }
+.goal-step-count { color: var(--faint); font-size: 0.76rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.goal-step-group { color: var(--muted); font-size: 0.78rem; font-weight: 600; }
+.goal-step-goal { font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+.goal-step-action {
+  padding: var(--s-3);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--line);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.goal-step-action b { color: var(--accent); }
+.goal-step-more { justify-self: end; margin-block: calc(var(--s-2) * -1); }
+body.light-mode .goal-step-card { background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 16%, transparent), #fff 60%); }
+body.light-mode .goal-step-action { background: rgba(255, 255, 255, 0.8); }
 .law-day-more {
   display: inline-flex;
   align-items: center;

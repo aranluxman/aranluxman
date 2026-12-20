@@ -279,27 +279,23 @@ export const sensoryMapping = {
 // taught. The timestamp is where each one starts in the source talk, kept so a
 // principle can be checked against the original rather than taken on trust.
 export const communicationSecrets = [
-  { id: "pause", title: "Power of the Pause", detail: "Hold silence before you speak or answer. It buys thinking time and reads as authority.", timestamp: "00:03:47" },
-  { id: "energy", title: "Prioritize Energy over Words", detail: "55% visual, 38% tone, 7% words. Your energy carries the message; the words only label it.", timestamp: "00:09:02" },
-  { id: "tone", title: "Master Your Tone", detail: "Tone leaks your real attitude. Practise the same sentence with conviction, with warmth, with urgency.", timestamp: "00:12:01" },
-  { id: "enunciate", title: "Enunciate Clearly", detail: "Over-articulate on purpose. Crisp consonants sound confident and trustworthy; mumbling sounds unsure.", timestamp: "00:13:39" },
-  { id: "feel-know-do", title: "Feel / Know / Do", detail: "Before you speak, answer three questions: what do I want them to feel, to know, and to do?", timestamp: "00:14:21" },
-  { id: "authenticity", title: "Authenticity", detail: "Drop the stiff professional persona. Talk human to human instead of performing a role.", timestamp: "00:16:07" },
-  { id: "wiifm", title: "Make It About Them", detail: "Speak to the listener's self-interest — WIIFM: what's in it for me?", timestamp: "00:17:37" },
-  { id: "kiss", title: "Keep It Simple (KISS)", detail: "No $5 words, no jargon. Simple and universal beats clever and narrow.", timestamp: "00:22:29" },
-  { id: "skirt-rule", title: "The Skirt Rule (Length)", detail: "Long enough to cover the subject, short enough to keep attention.", timestamp: "00:26:36" },
-  { id: "big-me", title: "Big Me vs. Little Me", detail: "Beat the fear by serving the audience instead of protecting your ego.", timestamp: "00:26:59" },
+  { id: "pause", title: "Power of the Pause", detail: "Hold silence before you speak or answer. It buys thinking time and reads as authority.", timestamp: "00:03:47", daily: ["Before answering a teacher's question, count 1-2 in your head. You'll sound sure instead of rushed.", "On a sales call, say your price, then stop. Let the silence sit.", "In an argument, pause before replying. It stops you from saying something you'll regret."] },
+  { id: "energy", title: "Prioritize Energy over Words", detail: "55% visual, 38% tone, 7% words. Your energy carries the message; the words only label it.", timestamp: "00:09:02", daily: ["Stand tall and smile before a presentation. Your body sells the message before your words do.", "Pitching Dad's mockups or your own? Lean in, make eye contact, sound excited about it.", "Talking to a coach? Face them, hands out of pockets. It reads as \"coachable.\""] },
+  { id: "tone", title: "Master Your Tone", detail: "Tone leaks your real attitude. Practise the same sentence with conviction, with warmth, with urgency.", timestamp: "00:12:01", daily: ["Say \"Can you help me?\" warm to a teacher, not flat. The same words get a different answer.", "When a teammate messes up, use a calm tone. Yelling makes it worse.", "Practise one line three ways (confident, friendly, serious) before a big talk."] },
+  { id: "enunciate", title: "Enunciate Clearly", detail: "Over-articulate on purpose. Crisp consonants sound confident and trustworthy; mumbling sounds unsure.", timestamp: "00:13:39", daily: ["Slow down on your S sounds and word endings in presentations. Clear beats fast.", "Read one paragraph out loud each night, hitting every consonant.", "On phone calls, speak a little slower and clearer than feels normal."] },
+  { id: "feel-know-do", title: "Feel / Know / Do", detail: "Before you speak, answer three questions: what do I want them to feel, to know, and to do?", timestamp: "00:14:21", daily: ["Before an email to a client, write: Feel? Know? Do? Then write the email.", "Before a class presentation, decide the one thing the class must remember.", "Asking a parent for something? Know exactly what \"yes\" you want before you start."] },
+  { id: "authenticity", title: "Authenticity", detail: "Drop the stiff professional persona. Talk human to human instead of performing a role.", timestamp: "00:16:07", daily: ["Talk to clients like a person, not a robot reading a script.", "In interviews, use real stories from track, cadets or your business. Real beats rehearsed.", "In presentations, it's fine to say \"I was nervous about this part.\" People relate."] },
+  { id: "wiifm", title: "Make It About Them", detail: "Speak to the listener's self-interest — WIIFM: what's in it for me?", timestamp: "00:17:37", daily: ["Pitching a website? Lead with \"more customers,\" not \"I'm learning to code.\"", "Asking for an extension? Say how it gets the teacher better work.", "Recruiting friends for a club? Tell them what they get out of it."] },
+  { id: "kiss", title: "Keep It Simple (KISS)", detail: "No $5 words, no jargon. Simple and universal beats clever and narrow.", timestamp: "00:22:29", daily: ["Explain AI to a business owner like you'd explain it to your grandparent.", "In essays, swap one long word for a short one in every paragraph.", "Text instructions in 3 short lines instead of one big paragraph."] },
+  { id: "skirt-rule", title: "The Skirt Rule (Length)", detail: "Long enough to cover the subject, short enough to keep attention.", timestamp: "00:26:36", daily: ["Keep your \"tell me about yourself\" answer under 45 seconds.", "In class discussions, make your point in 2-3 sentences, then stop.", "Voice notes over a minute? Send a text instead."] },
+  { id: "big-me", title: "Big Me vs. Little Me", detail: "Beat the fear by serving the audience instead of protecting your ego.", timestamp: "00:26:59", daily: ["Nervous before a presentation? Think \"How can I help them?\" instead of \"How do I look?\"", "At tryouts, focus on helping the team play well, not on being judged.", "Before a client call, remind yourself you're there to solve their problem."] },
 ];
 
-// The centre column's tabs. "auto" is not a framework — it is the existing
-// behaviour, where the round shows whatever framework the current topic
-// declares. The next two pin the column to one framework regardless of topic,
-// and "articulation" hands the column over to the legacy sound drills.
+// The Speak tabs. Articulation comes first: it is the default when Speak opens.
+// "storytelling" shows Story Showing and Feel / Know / Do together.
 export const FRAMEWORK_MODES = [
-  { id: "auto", label: "Topic match", frameworkId: null },
-  { id: "story-showing", label: "Story Showing", frameworkId: "story-showing" },
-  { id: "feel-know-do", label: "Feel / Know / Do", frameworkId: "feel-know-do" },
-  { id: "articulation", label: "Articulation drills", frameworkId: null },
+  { id: "articulation", label: "Articulation drills", frameworkIds: [] },
+  { id: "storytelling", label: "Storytelling", frameworkIds: ["story-showing", "feel-know-do"] },
 ];
 
 export const frameworkModeById = (id) => FRAMEWORK_MODES.find((mode) => mode.id === id) || FRAMEWORK_MODES[0];

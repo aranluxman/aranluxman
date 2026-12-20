@@ -228,21 +228,24 @@ test("the sensory mapping card has a tagline, guidelines, and a sounds-like line
   assert.ok(sensoryMapping.example?.length > 20);
 });
 
-test("every framework switcher tab resolves to something the UI can render", () => {
-  assert.equal(FRAMEWORK_MODES[0].id, "auto", "the topic-match tab must stay the default");
-  assert.equal(FRAMEWORK_MODES[0].frameworkId, null);
+test("Speak opens on articulation drills, and Storytelling holds Story Showing then Feel / Know / Do", () => {
+  assert.deepEqual(FRAMEWORK_MODES.map((mode) => mode.id), ["articulation", "storytelling"]);
+  assert.deepEqual(FRAMEWORK_MODES[1].frameworkIds, ["story-showing", "feel-know-do"]);
   for (const mode of FRAMEWORK_MODES) {
     assert.ok(mode.label?.length > 2, `mode has no label: ${mode.id}`);
-    // A tab either pins a real framework or hands the column to something else
-    // (topic match, articulation drills) — it never names a framework that is gone.
-    if (mode.frameworkId) assert.ok(frameworkById(mode.frameworkId), `tab "${mode.id}" pins a missing framework`);
+    for (const id of mode.frameworkIds) assert.ok(frameworkById(id), `tab "${mode.id}" names a missing framework: ${id}`);
   }
-  const ids = FRAMEWORK_MODES.map((mode) => mode.id);
-  assert.equal(new Set(ids).size, ids.length);
 });
 
-test("an unknown switcher tab falls back to topic match instead of blanking the column", () => {
-  assert.equal(frameworkModeById("nope").id, "auto");
-  assert.equal(frameworkModeById(undefined).id, "auto");
-  assert.equal(frameworkModeById("story-showing").frameworkId, "story-showing");
+test("an unknown Speak tab falls back to articulation drills instead of blanking the column", () => {
+  assert.equal(frameworkModeById("nope").id, "articulation");
+  assert.equal(frameworkModeById(undefined).id, "articulation");
+  assert.equal(frameworkModeById("auto").id, "articulation");
+});
+
+test("every secret has at least two day-to-day uses", () => {
+  for (const secret of communicationSecrets) {
+    assert.ok(Array.isArray(secret.daily) && secret.daily.length >= 2, `no daily uses: ${secret.title}`);
+    for (const line of secret.daily) assert.ok(line.length > 20, `daily use too short: ${secret.title}`);
+  }
 });

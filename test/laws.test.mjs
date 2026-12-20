@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { isLawsPath, LAW_AREAS, lawForDate, lawIndexForDate, LAWS } from "../src/laws-library.mjs";
+import { LAW_USES, usesForLaw } from "../src/laws-uses.mjs";
 
 test("LAWS has all 48 laws, numbered in order, with complete fields", () => {
   assert.equal(LAWS.length, 48);
@@ -29,4 +30,14 @@ test("isLawsPath matches only the laws page", () => {
   assert.equal(isLawsPath("/"), false);
   assert.equal(isLawsPath("/lawsuit"), false);
   assert.equal(isLawsPath("/laws/1"), false);
+});
+
+test("every law has one use in each of the four areas, with its own example in its area", () => {
+  for (const law of LAWS) {
+    const uses = usesForLaw(law);
+    assert.deepEqual(uses.map((use) => use.area), Object.keys(LAW_AREAS), `law ${law.n} is missing an area`);
+    assert.equal(uses.find((use) => use.area === law.area).text, law.example, `law ${law.n} lost its own example`);
+    for (const use of uses) assert.ok(use.text.trim().length > 20, `law ${law.n} ${use.area} use is too short`);
+    assert.ok(!(law.area in LAW_USES[law.n]), `law ${law.n} repeats its own area in LAW_USES`);
+  }
 });

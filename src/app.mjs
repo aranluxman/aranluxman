@@ -23,16 +23,14 @@ import {
   FRAMEWORK_MODES,
   frameworkById,
   frameworkModeById,
-  PURPOSE_KIND,
-  PURPOSE_LABELS,
-  PURPOSES,
   resolveRound,
   sensoryMapping,
-  speakKindLabels,
   speakTopics,
 } from "./speak-library.mjs";
 import { createIcons } from "./icons.mjs";
 import { isLawsPath, LAW_AREAS, lawForDate, LAWS } from "./laws-library.mjs";
+import { usesForLaw } from "./laws-uses.mjs";
+import { GOALS_YEAR, goalGroups2027, goalStepForDate } from "./goals-2027.mjs";
 import { DEFAULT_MOTIVATION_VIDEOS, parseYouTubeLink } from "./motivation.mjs";
 
 const STORE_KEY = "aran-life-flow-state";
@@ -46,37 +44,9 @@ const dukeMeta = {
   volunteering: { icon: "heart-handshake", accent: "#34d399" },
   skill: { icon: "code-2", accent: "#fbbf24" },
 };
-const goalGroups = [
-  { key: "ai", title: "AI & Career", icon: "cpu", accent: "#3e9cff", goals: [
-    "Get one paying AI client",
-    "Build and publish an app",
-    "Create an AI school club",
-    "Build a personal website / portfolio",
-    "Choose a clear career path (AI generalist)",
-    "Launch a small AI service with 5+ regular users by Dec 31, 2026",
-  ] },
-  { key: "edu", title: "Education", icon: "graduation-cap", accent: "#9171ef", goals: [
-    "Achieve a 90% school average",
-    "Join 2+ academic competitions or clubs by end of 2026",
-  ] },
-  { key: "fit", title: "Fitness & Health", icon: "dumbbell", accent: "#27c78a", goals: [
-    "Do 50 push-ups in a row",
-    "Hold an 8-minute plank",
-    "Maintain a 30-day daily routine",
-    "Sleep 7-9 hours most school nights for a full month by June 2026",
-    "Build a habit of ~9 hours of sleep daily",
-  ] },
-  { key: "money", title: "Finance & Work", icon: "wallet", accent: "#ebbd45", goals: [
-    "Save $5,000",
-    "Get a part-time job",
-    "Earn $200+ from a side hustle by Dec 31, 2026",
-  ] },
-  { key: "growth", title: "Personal Growth & Service", icon: "heart-handshake", accent: "#ff9738", goals: [
-    "Read 10 personal-growth books",
-    "Complete 100 volunteer hours",
-    "Practice a creative skill 15 min/day for 30 days by end of 2026",
-  ] },
-];
+// The goals tab lists the 2027 goals from goals-2027.mjs.
+const goalGroups = goalGroups2027.map((group) => ({ ...group, goals: group.goals.map((goal) => goal.text) }));
+const goalId = (group, index) => `${GOALS_YEAR}-${group.key}-${index}`;
 // Speak page — practice structures (name, steps, when to use)
 // R-words articulation drills (curated). These are the hand-written R sentences.
 // They get combined with the S-words and hundreds of generated sentences below.
@@ -246,10 +216,15 @@ const rWordSentences = {
   ],
 };
 const R_SET_SIZE = 10;
-// How many of each target sound make up one 10-sentence practice set. R and S carry
-// the bulk of the drill; TH and SH get one slot each so they stay in rotation
-// without crowding out the two sounds this module was built for.
-const R_SET_MIX = { R: 4, S: 4, TH: 1, SH: 1 };
+// How many of each sound make up one 10-sentence practice set, per tab. S is the
+// sound being worked on, so it gets most of every set; R keeps two slots so it
+// doesn't fade. The S blends tab is all S.
+const SET_MIX = {
+  initial: { S: 8, R: 2 },
+  medial: { S: 8, R: 2 },
+  final: { S: 8, R: 2 },
+  blends: { S: 10 },
+};
 // Once a sentence is checked off (crossed out) it goes on a cooldown and will not
 // appear again until this many days have passed.
 const R_COOLDOWN_DAYS = 7;
@@ -300,150 +275,6 @@ const sWordSentences = {
     "A moose stood still on the frozen ice.",
     "The actress wore a dress made of lace.",
     "The niece placed a vase on the bookcase.",
-  ],
-};
-
-// TH-words articulation drills. Unlike R and S these are hand-written only: the
-// combinatorial generator below cannot guarantee a TH lands in the right position
-// for every combination it produces, and a medial drill full of final-TH words is
-// worse than a shorter list. Both the voiceless /th/ ("think") and the voiced /th/
-// ("mother") count — they share the same tongue-between-teeth placement.
-const thWordSentences = {
-  initial: [
-    "Thomas thought about three thick books.",
-    "Thirty thirsty thinkers thanked the theater.",
-    "Theo threw the thin thread over the thorn.",
-    "Thursday's thunder shook the thatched roof.",
-    "The thoughtful thief thanked me for the thermos.",
-    "Think through the theory before Thursday.",
-    "Three thousand thistles grew by the path.",
-    "Thelma thumbed through a thrilling thriller.",
-    "The thermometer read thirty-three degrees.",
-    "Thank the thoughtful theater for the thick program.",
-    "Thad threaded the needle with his thumb.",
-    "Thirsty and thrilled, they thanked the thunderstorm.",
-    "The therapist thought the theme was thoughtful.",
-    "Throw the thick thermos through the doorway.",
-    "Theodore thrives on Thursday theater practice.",
-    "The thrush and the thistle thrived together.",
-    "Thoughts of Thanksgiving filled Thelma's Thursday.",
-    "Three thin threads held the thick thimble.",
-    "Thankfully the thunder passed by Thursday.",
-    "The thirsty thoroughbred thundered through the field.",
-  ],
-  medial: [
-    "My birthday falls on a healthy Thursday.",
-    "Mother and Father gathered by the weather vane.",
-    "The athlete ran a marathon without anything to drink.",
-    "My brother brushed his teeth with a new toothbrush.",
-    "Heather bothered the panther in the northern zoo.",
-    "Arthur would rather gather feathers together.",
-    "Nothing was worthy of the wealthy author.",
-    "The python slithered through the earthy pathway.",
-    "Kathy's method was healthier than anything else.",
-    "Either the weather or the leather will bother him.",
-    "Together they gathered everything for the birthday.",
-    "The author's brother is a faithful athlete.",
-    "My grandmother bathed the puppy in the bathtub.",
-    "Anthony gathered sympathy from another brother.",
-    "The northern weather bothered the youthful athletes.",
-    "Ruthie ran a marathon on her birthday.",
-    "Feathers and leather gathered in the bathroom.",
-    "Neither brother bothered with the birthday cake.",
-    "The wealthy author gathered nothing but sympathy.",
-    "Katherine's mother is a faithful marathon runner.",
-  ],
-  final: [
-    "I take a warm bath after math.",
-    "Brush both rows of teeth every month.",
-    "The moth flew north above the path.",
-    "Take a deep breath and open your mouth.",
-    "Growth takes both health and youth.",
-    "The cloth on the fifth shelf is smooth.",
-    "Beth walked south along the narrow path.",
-    "Tell the truth about the broken tooth.",
-    "The earth beneath the path felt smooth.",
-    "Both the math and the health test were tough.",
-    "Wealth is worth less than health.",
-    "The fifth month brought steady growth.",
-    "Keith held his breath underneath the cloth.",
-    "A moth landed on the birdbath by the path.",
-    "Go north, then south, then back to the path.",
-    "Every month I clean my teeth and my mouth.",
-    "The youth showed growth and real strength.",
-    "Smooth cloth is worth the extra length.",
-    "Beneath the bath sat a small gray moth.",
-    "Tell the truth: is the path north or south?",
-  ],
-};
-// SH-words articulation drills (/sh/ as in "shoe"). Hand-written for the same
-// positional reason as TH above.
-const shWordSentences = {
-  initial: [
-    "She showed us her shiny new shoes.",
-    "The shark shot past the shallow shore.",
-    "Sharon shoveled snow off the short shed.",
-    "Shawn shared his shirt with his shivering sister.",
-    "The shepherd shooed the sheep into the shade.",
-    "Shelly shopped for shampoo and a shower cap.",
-    "Shine the flashlight and show me the shelf.",
-    "The ship sheltered in the shadow of the shore.",
-    "Sharp shells shimmered on the shallow shoreline.",
-    "Shut the shutters before the shower starts.",
-    "Sheila shouted from the shortest shortcut.",
-    "The shy shopper shrugged at the shrinking shelf.",
-    "Shane shaped the short shovel handle.",
-    "Show the shopkeeper your shiny shell.",
-    "Shirley shared a shortcake with the shepherd.",
-    "The shuttle shook as it shot past the shore.",
-    "Shallow shells shifted in the shining sand.",
-    "Shawn's shoulder shifted under the sheep.",
-    "She shouted, then showed us the shortcut.",
-    "The shopkeeper shelved the shiny shoes.",
-  ],
-  medial: [
-    "The washer shook the ocean-blue cushion.",
-    "Sunshine filled the fishing station all morning.",
-    "Michelle washed the dishes after the workshop.",
-    "The patient waited by the ancient bookshelf.",
-    "A delicious milkshake beat any marshmallow.",
-    "The machine at the station needed washing.",
-    "Mushrooms grew beside the seashell path.",
-    "Special flashlights lit the ocean workshop.",
-    "The magician's motion was precious to watch.",
-    "Trisha finished washing the seashell dishes.",
-    "The nation watched the ocean in motion.",
-    "Marshall wished for a milkshake and a mushroom.",
-    "An ancient brochure sat on the bookshelf.",
-    "The fisherman's flashlight lit the ocean.",
-    "Washing machines rushed through the workshop.",
-    "The patient found a precious seashell.",
-    "Sunshine and ocean motion filled the station.",
-    "Alicia washed the cushions in the machine.",
-    "A delicious marshmallow melted in the sunshine.",
-    "The magician's special motion astonished us.",
-  ],
-  final: [
-    "The fish splashed in the fresh dish.",
-    "Wash the brush before the trash goes out.",
-    "I wish I could finish the radish salad.",
-    "Push the cash into the small dish.",
-    "A flash of light made the goldfish dash.",
-    "The crash of the wave made a big splash.",
-    "Josh will finish the English homework.",
-    "Polish the brush until the finish is fresh.",
-    "The shellfish hid beneath the marsh.",
-    "Don't rush; just finish and wash up.",
-    "Trish put the radish in the fresh dish.",
-    "A splash of water hit the windshield sash.",
-    "The jellyfish drifted past in a flash.",
-    "Brush the ash off the fresh trash bin.",
-    "I wish the goldfish would finish its dish.",
-    "Push the cart, then wash the fresh squash.",
-    "The English class had to finish the quiz.",
-    "Ash and trash filled the old brush pile.",
-    "Cash and a fresh radish sat in the dish.",
-    "The starfish and jellyfish caused a splash.",
   ],
 };
 
@@ -560,69 +391,134 @@ const genFinalS = dedupeSentences([
   ),
 ]);
 
+// Extra S sentences written around Aran's week (track, basketball, school,
+// business). They sit after the generated ones in each pool so the ids of
+// sentences already on cooldown keep pointing at the same text.
+const sWordExtra = {
+  initial: [
+    "Six sprinters set their sights on the same finish line.",
+    "Sell the service, then send the invoice the same day.",
+    "Sunday's session starts at seven sharp.",
+    "Sit still, sip some water, and save your energy.",
+    "Science class was so simple after some solid review.",
+    "Sophie said the sign-up sheet was full by Saturday.",
+    "Seven sit-ups, seven seconds of rest, then seven more.",
+    "Sam's sister sang softly on the subway.",
+    "Some sales calls succeed and some don't.",
+    "Set a simple goal and see it through.",
+    "Sara sorted the sales receipts by Sunday.",
+    "Silence is sometimes the strongest answer.",
+  ],
+  medial: [
+    "The basketball bounced past the rest of the players.",
+    "Practise your passing before the season starts.",
+    "My messages to the client were short and professional.",
+    "The coach said the assist was the best pass of the game.",
+    "Lessons in essay structure helped me the most.",
+    "Wrestling practice lasted longer than usual.",
+    "Our business website needs a faster loading page.",
+    "The classroom was quiet during the test.",
+    "Answer the question, then pause for a second.",
+    "We missed the bus, so we jogged past the mall.",
+    "Persistence matters more than talent in the end.",
+    "Grasshoppers hopped across the grassy hillside.",
+  ],
+  final: [
+    "Finish the race with your best pace.",
+    "Fix the price and stick to it, no matter the pressure.",
+    "Our class won the house points this week.",
+    "He made the best pass and the crowd went nuts.",
+    "Success comes from small steps done in sequence.",
+    "Push through the last lap and don't lose focus.",
+    "Write the essay, then check every sentence twice.",
+    "The boss said yes to the website and the chatbot.",
+    "Grab your laptop case and your track spikes.",
+    "Practise your face in the glass before the speech.",
+    "This choice will cost us less.",
+    "Take a deep breath and relax.",
+  ],
+};
+
+// S blends: an S glued to another consonant (st, sp, sk, sl, sm, sn, sw, str,
+// spr, scr, spl). Blends are where a slushy S shows up most, so they get their
+// own tab.
+const sBlendSentences = [
+  "Stella stacked the stones on the steep stairs.",
+  "Steve stretched before the start of the sprint.",
+  "Stop, step back, and study the play.",
+  "The star student stayed after school to study.",
+  "Spencer spotted a spider on the sports field.",
+  "Spin the ball, then sprint to the spot.",
+  "The speaker spoke slowly and spaced out each sentence.",
+  "Skylar skated past the school's sky-blue sign.",
+  "Skip the snacks and stick to the schedule.",
+  "Scott scored a skilled shot from the sideline.",
+  "Sloane slid down the slippery slope on a sled.",
+  "Slow down and sleep eight hours before the meet.",
+  "The slim sloth slept on a slanted log.",
+  "Smile, smooth out your speech, and speak smart.",
+  "The small smoothie smelled sweet.",
+  "Snow fell softly on the snack stand.",
+  "Snap a snapshot of the snowy street.",
+  "The snake snuck under the sneakers.",
+  "Swim, swing, and sweat at the summer camp.",
+  "Sweep the sweet wrappers off the sweater.",
+  "The swan swam swiftly across the stream.",
+  "Strong strides make a strong sprinter.",
+  "Stretch your strings before the street race.",
+  "The striped straw stuck in the strawberry shake.",
+  "Spring sprinters sprang off the blocks.",
+  "Spray the sprinkler on the sprouting seeds.",
+  "Scrub the screen until it sparkles.",
+  "Scratch the scrap paper and start the script again.",
+  "The scruffy squirrel scrambled up the street sign.",
+  "Splash some water on your face, then split your warm-up in two.",
+  "Spell the word, then split it into sounds.",
+  "Stay steady when the score is close.",
+  "Speak with strength, not speed.",
+  "Students stood still for the school song.",
+  "Small steps stack up to big success.",
+  "Stan stashed his spikes in his sports bag.",
+  "The sleek sports car sped past the station.",
+  "Steam rose from the stew on the stove.",
+  "Stick the sticker on the stack of sketches.",
+  "The skinny skier skipped the steep slope.",
+  "Spend less, save more, and stay smart with money.",
+  "The startup's first sale was small but special.",
+];
+const genBlendsS = buildSentencePool(
+  (s, v, o) => `${s} ${v} ${o}.`,
+  [
+    ["Stella", "Steven", "Stan", "Sloane", "Skylar", "Spencer", "Scott", "Smith", "Sneha", "Sven", "The student", "The sprinter", "The skater", "The skier", "The speaker", "The swimmer"],
+    ["stacked", "spotted", "swept", "sketched", "scrubbed", "stored", "stepped past", "spun", "sprayed", "stuck a star on", "studied", "slid past"],
+    ["the stone stairs", "a small sled", "the spare skates", "a sweet strawberry", "the slippery slope", "a striped straw", "the stack of sponges", "the smooth skateboard", "a sparkly sticker", "the steel stool", "the snowy steps", "the sports store sign"],
+  ],
+  240,
+);
+
 // Combined pools used by the UI: curated + generated, deduped. Each position holds
 // one list per target sound; a practice set draws from all four so the sounds mix.
 const articulationPools = {
   initial: {
     R: dedupeSentences([...rWordSentences.initial, ...genInitialR]),
-    S: dedupeSentences([...sWordSentences.initial, ...genInitialS]),
-    TH: dedupeSentences(thWordSentences.initial),
-    SH: dedupeSentences(shWordSentences.initial),
+    S: dedupeSentences([...sWordSentences.initial, ...genInitialS, ...sWordExtra.initial]),
   },
   medial: {
     R: dedupeSentences([...rWordSentences.medial, ...genMedialR]),
-    S: dedupeSentences([...sWordSentences.medial, ...genMedialS]),
-    TH: dedupeSentences(thWordSentences.medial),
-    SH: dedupeSentences(shWordSentences.medial),
+    S: dedupeSentences([...sWordSentences.medial, ...genMedialS, ...sWordExtra.medial]),
   },
   final: {
     R: dedupeSentences([...rWordSentences.final, ...genFinalR]),
-    S: dedupeSentences([...sWordSentences.final, ...genFinalS]),
-    TH: dedupeSentences(thWordSentences.final),
-    SH: dedupeSentences(shWordSentences.final),
+    S: dedupeSentences([...sWordSentences.final, ...genFinalS, ...sWordExtra.final]),
+  },
+  blends: {
+    S: dedupeSentences([...sBlendSentences, ...genBlendsS]),
   },
 };
 const workoutMetrics = [
   { key: "pullups", label: "Pull-ups", icon: "dumbbell", accent: "#3e9cff", step: 5, unit: "reps" },
   { key: "pushups", label: "Push-ups", icon: "activity", accent: "#ff9738", step: 5, unit: "reps" },
   { key: "plank", label: "Plank", icon: "timer", accent: "#27c78a", step: 1, unit: "min" },
-];
-const quotePool = [
-  "Champions are made in the moments they want to quit.",
-  "Speed is earned in quiet training sessions.",
-  "Discipline carries you when motivation takes the day off.",
-  "The finish line rewards the work nobody saw.",
-  "Train with purpose. Recover with purpose.",
-  "One clean rep is a vote for the athlete you are becoming.",
-  "Strong starts begin with steady habits.",
-  "Confidence is built after practice, not before it.",
-  "Show up on ordinary days and race days feel possible.",
-  "You do not need perfect conditions to give honest effort.",
-  "A focused hour today makes tomorrow lighter.",
-  "The hardest lap teaches the most.",
-  "Your future time on the clock starts with today's choice.",
-  "Be patient with results and demanding about effort.",
-  "Recovery is training too.",
-  "Small improvements stack into big performances.",
-  "Complete the assignment. Complete the rep. Build trust in yourself.",
-  "Great athletes prepare before the starting gun.",
-  "Finish what matters before chasing what is easy.",
-  "The work is the reward before the medal arrives.",
-  "A calm mind and a trained body move fast.",
-  "Every session is practice for keeping a promise.",
-  "Strong weeks are built one planned day at a time.",
-  "Make effort automatic and excellence follows.",
-  "A bad start is still a chance to finish strong.",
-  "The person who keeps going becomes hard to beat.",
-  "Your goals deserve your attention today.",
-  "Race your own standard first.",
-  "Schoolwork finished early is energy saved for training.",
-  "Give back, build skills, and keep moving forward.",
-  "The clock measures the result; your routine creates it.",
-  "Turn pressure into preparation.",
-  "The best comeback begins with the next task.",
-  "Train hard enough to be proud, rest well enough to repeat.",
-  "Momentum begins the second you start.",
 ];
 
 const defaultState = {
@@ -688,20 +584,9 @@ let cloudSyncInFlight = null;
 let cloudSyncAgain = false;
 let cloudRefreshTimer = null;
 let pendingSleepId = "";
-// One cursor, not three. The framework and storytelling technique are derived
-// from whichever topic is showing, so they cannot drift away from it.
-let speakCursor = null;
-// Set when the user types their own topic; cleared when they draw a new round.
-let speakCustomTopic = null;
 let rGroup = "initial";
-// Which tab the centre column is on. "auto" keeps the original behaviour, where
-// the framework shown is whichever one the current topic declares.
-let speakMode = "auto";
-// What the pre-record checklist last captured, so the take is labelled with the
-// reaction it was aiming for instead of just a lesson name.
-let speakIntent = { feeling: "", outcome: "" };
-let preRecordCountdownId = null;
-let speakRecording = { recorder: null, stream: null, chunks: [], startedAt: 0, timerId: null };
+// Which Speak tab is showing. Articulation drills open first.
+let speakMode = "articulation";
 const els = {};
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -738,19 +623,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function bindElements() {
   [
-    "greeting", "homeTitle", "currentDateText", "quoteText", "nextQuoteButton",
+    "greeting", "homeTitle", "currentDateText",
     "addTrackSessionButton",
     "addPushupsButton", "workoutList", "goalsList", "goalsProgress", "goalsSummary", "themeToggleButton",
-    "speakTopicKind", "speakTopicText", "speakTopicSource", "speakFrameworkName", "speakFrameworkWhen", "speakFrameworkSteps",
-    "speakFrameworkDefinition", "speakFrameworkExample", "speakTopicForm", "speakTopicInput", "speakPurposeInput",
+    "speakFrameworkName", "speakFrameworkWhen", "speakFrameworkSteps",
+    "speakFrameworkDefinition", "speakFrameworkExample", "speakFkdCard",
     "speakTechniqueName", "speakTechniqueDefinition", "speakTechniqueExample",
-    "speakReflectionText", "newTopicButton", "speakTopicSelect", "speakModeTabs", "speakFrameworkCard",
+    "speakReflectionText", "speakModeTabs", "speakFrameworkCard",
     "speakFrameworkSplit", "speakFrameworkTagline", "speakArticulationCard",
     "speakSensoryName", "speakSensoryTagline", "speakSensoryList", "speakSensoryExample", "speakSecretsList",
     "rTabs", "rList", "rPracticeCount", "rProgressFill", "rNextSet",
-    "speakPracticeLessonInput", "speakRecordButton", "speakRecordStatus", "speakRecordTimer", "speakPracticeSessions",
-    "speakRecordIntent", "preRecordDialog", "preRecordForm", "preRecordFeelingInput", "preRecordOutcomeInput",
-    "preRecordCountdown", "preRecordCount", "preRecordStartButton", "preRecordCancelButton",
+    "speakPracticeSessions",
     "heroRingFill", "heroProgressPercent",
     "addSleepButton", "sleepGoalInput",
     "lastNightDate", "lastBedtime", "lastWake", "lastDuration", "lastMood",
@@ -797,7 +680,6 @@ function wireEvents() {
     reader.readAsDataURL(file);
     avatarFileInput.value = "";
   });
-  els.nextQuoteButton.addEventListener("click", nextQuote);
   els.addTrackSessionButton?.addEventListener("click", () => logFitness({ track_session: true }));
   els.addPushupsButton?.addEventListener("click", () => logFitness({ pushups: 10 }));
   els.workoutList?.addEventListener("click", (event) => {
@@ -815,11 +697,6 @@ function wireEvents() {
     renderGoals();
     void upsertAppState();
   });
-  els.newTopicButton?.addEventListener("click", newPracticeRound);
-  els.speakTopicForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    useCustomTopic();
-  });
   els.rTabs?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-r-group]");
     if (button) setRGroup(button.dataset.rGroup);
@@ -829,22 +706,9 @@ function wireEvents() {
     if (button) toggleRSentence(button.dataset.rId);
   });
   els.rNextSet?.addEventListener("click", nextRSet);
-  els.speakTopicSelect?.addEventListener("change", () => selectLibraryTopic(Number(els.speakTopicSelect.value)));
   els.speakModeTabs?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-speak-mode]");
     if (button) setSpeakMode(button.dataset.speakMode);
-  });
-  els.speakRecordButton?.addEventListener("click", toggleSpeakRecording);
-  els.preRecordForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    beginPowerPause();
-  });
-  els.preRecordCancelButton?.addEventListener("click", closePreRecord);
-  document.getElementById("closePreRecordButton")?.addEventListener("click", closePreRecord);
-  els.preRecordDialog?.addEventListener("close", cancelPowerPause);
-  els.speakPracticeSessions?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-practice-rating]");
-    if (button) updateSpeakPracticeRating(button.dataset.practiceRating, Number(button.dataset.rating));
   });
   els.sugarForm?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -874,13 +738,6 @@ function wireEvents() {
     persist();
     void upsertAppState();
   }));
-  const motivationToggle = document.getElementById("motivationToggle");
-  const motivationVideos = document.getElementById("motivationVideos");
-  motivationToggle.addEventListener("click", () => {
-    const open = motivationToggle.getAttribute("aria-expanded") !== "true";
-    motivationToggle.setAttribute("aria-expanded", String(open));
-    motivationVideos.hidden = !open;
-  });
   document.getElementById("motivationRow").addEventListener("click", (event) => {
     const remove = event.target.closest("[data-yt-remove]");
     if (remove) {
@@ -1115,11 +972,21 @@ function renderLawOfDay() {
   document.getElementById("lawDayNumber").textContent = `Law ${law.n} of 48`;
   document.getElementById("lawDayTitle").textContent = law.title;
   document.getElementById("lawDayIdea").textContent = law.idea;
-  document.getElementById("lawDayTipLabel").textContent = law.mode === "use" ? "Use it today:" : "Watch for it today:";
-  document.getElementById("lawDayTip").textContent = law.example;
+  document.getElementById("lawDayTipLabel").textContent = law.mode === "use" ? "How to use it:" : "How to defend yourself:";
+  document.getElementById("lawDayTip").textContent = law.tip;
+  document.getElementById("lawDayUsesLabel").textContent = law.mode === "use" ? "Ways to use it" : "Where you'll see it";
+  document.getElementById("lawDayUses").innerHTML = lawUsesHtml(law);
   document.getElementById("lawDayCard").classList.toggle("is-defend", law.mode === "defend");
   // The full list marks today's law; rebuild it only when the day changes.
   if (lawsRenderedFor !== todayKey()) renderLaws();
+}
+
+// One line per area (business, school, sports, social) so a law is shown in
+// several situations, not just one.
+function lawUsesHtml(law) {
+  return usesForLaw(law)
+    .map((use) => `<li><span class="law-use-area">${escapeHtml(LAW_AREAS[use.area])}</span>${escapeHtml(use.text)}</li>`)
+    .join("");
 }
 
 let lawsFilter = "all";
@@ -1138,7 +1005,7 @@ function renderLaws() {
       </div>
       <p class="law-idea">${escapeHtml(law.idea)}</p>
       <div class="law-tip"><span>${law.mode === "use" ? "How to use it" : "Spot it &amp; defend yourself"}</span><p>${escapeHtml(law.tip)}</p></div>
-      <div class="law-example"><span>In your life &middot; ${escapeHtml(LAW_AREAS[law.area])}</span><p>${escapeHtml(law.example)}</p></div>
+      <div class="law-example"><span>${law.mode === "use" ? "Ways to use it" : "Where you&rsquo;ll see it"}</span><ul class="law-uses">${lawUsesHtml(law)}</ul></div>
     </li>`).join("");
 }
 
@@ -1160,8 +1027,18 @@ function renderHome() {
   els.greeting.textContent = `${getGreeting(date)},`;
   els.homeTitle.textContent = settings.displayName;
   els.currentDateText.textContent = formatDisplayDate(date);
-  els.quoteText.textContent = quotePool[dailyIndex(quotePool.length)];
+  renderGoalStep();
   applyAvatar();
+}
+
+// One goal per day with one small action, so Home always says what to do today.
+function renderGoalStep() {
+  const step = goalStepForDate(todayKey());
+  document.getElementById("goalStepCount").textContent = `Goal ${step.position} of ${step.total}`;
+  document.getElementById("goalStepGroup").textContent = step.goal.group.title;
+  document.getElementById("goalStepGoal").textContent = step.goal.text;
+  document.getElementById("goalStepAction").textContent = step.action;
+  document.getElementById("goalStepCard").style.setProperty("--accent", step.goal.group.accent);
 }
 
 function applyAvatar() {
@@ -1179,11 +1056,6 @@ function applyAvatar() {
     avatar.style.backgroundImage = "";
     avatar.classList.remove("has-photo");
   }
-}
-
-function nextQuote() {
-  const current = quotePool.indexOf(els.quoteText.textContent);
-  els.quoteText.textContent = quotePool[(current + 1) % quotePool.length];
 }
 
 function renderDukeProgress() {
@@ -1237,12 +1109,12 @@ function renderGoals() {
   let done = 0;
   const categories = [];
   els.goalsList.innerHTML = goalGroups.map((group) => {
-    const groupDone = group.goals.filter((_, i) => state.goalDone[`${group.key}-${i}`]).length;
+    const groupDone = group.goals.filter((_, i) => state.goalDone[goalId(group, i)]).length;
     total += group.goals.length;
     done += groupDone;
     categories.push({ group, groupDone });
     const items = group.goals.map((text, i) => {
-      const id = `${group.key}-${i}`;
+      const id = goalId(group, i);
       const checked = Boolean(state.goalDone[id]);
       return `<button class="goal-item ${checked ? "done" : ""}" type="button" data-goal="${id}"><span class="goal-check"></span><span class="goal-text">${escapeHtml(text)}</span></button>`;
     }).join("");
@@ -1262,7 +1134,7 @@ function renderGoals() {
       </li>`;
     }).join("");
     els.goalsSummary.innerHTML = `<div class="goals-overall">
-      <div class="goals-overall-top"><strong>${percent}%</strong><span>of your 2026 goals done<small>${done} of ${total} goals</small></span></div>
+      <div class="goals-overall-top"><strong>${percent}%</strong><span>of your ${GOALS_YEAR} goals done<small>${done} of ${total} goals</small></span></div>
       <div class="goals-bar goals-bar-lg" role="progressbar" aria-label="All goals" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><i style="width:${percent}%"></i></div>
     </div><ul class="goals-breakdown">${rows}</ul>`;
   }
@@ -1282,29 +1154,6 @@ function renderHeroProgress(percent, complete) {
   }
 }
 
-function hydratePurposeOptions() {
-  if (!els.speakPurposeInput || els.speakPurposeInput.options.length) return;
-  els.speakPurposeInput.innerHTML = Object.entries(PURPOSES)
-    .map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join("");
-}
-
-// The topic showing right now: whatever the user typed, else the library entry
-// the single cursor points at.
-function currentSpeakTopic() {
-  if (speakCustomTopic) return speakCustomTopic;
-  if (speakCursor === null) speakCursor = dailyIndex(speakTopics.length);
-  return speakTopics[speakCursor % speakTopics.length];
-}
-
-// The library dropdown is long and never changes, so it is filled once and
-// then only has its selection moved.
-function hydrateTopicOptions() {
-  if (!els.speakTopicSelect || els.speakTopicSelect.options.length) return;
-  els.speakTopicSelect.innerHTML = speakTopics
-    .map((topic, index) => `<option value="${index}">${escapeHtml(topic.text)}</option>`)
-    .join("");
-}
-
 function hydrateModeTabs() {
   if (!els.speakModeTabs || els.speakModeTabs.children.length) return;
   els.speakModeTabs.innerHTML = FRAMEWORK_MODES
@@ -1319,6 +1168,7 @@ function renderCommunicationSecrets() {
       <details>
         <summary><span class="speak-secret-title">${escapeHtml(secret.title)}</span><span class="speak-secret-time">${escapeHtml(secret.timestamp)}</span></summary>
         <p>${escapeHtml(secret.detail)}</p>
+        ${secret.daily?.length ? `<p class="speak-secret-daily-label">Use it in your day</p><ul class="speak-secret-daily">${secret.daily.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>` : ""}
       </details>
     </li>`).join("");
 }
@@ -1343,76 +1193,33 @@ function setSpeakMode(mode) {
   renderSpeak();
 }
 
-function selectLibraryTopic(index) {
-  if (!Number.isInteger(index) || index < 0 || index >= speakTopics.length) return;
-  speakCustomTopic = null;
-  speakCursor = index;
-  if (els.speakTopicInput) els.speakTopicInput.value = "";
-  replaySpeakCards();
-  renderSpeak();
-}
-
-// Which framework the centre column shows: the topic's own on "auto", the tab's
-// own otherwise. Articulation has no framework — it swaps the column's contents.
-function activeFramework(topicFramework) {
-  const mode = frameworkModeById(speakMode);
-  if (!mode.frameworkId) return topicFramework;
-  return frameworkById(mode.frameworkId) || topicFramework;
-}
-
 function renderSpeak() {
-  if (!els.speakTopicText) return;
-  hydratePurposeOptions();
-  hydrateTopicOptions();
+  if (!els.speakModeTabs) return;
   hydrateModeTabs();
   renderCommunicationSecrets();
   renderSensoryMapping();
-  // resolveRound derives the framework and technique from the topic itself, so
-  // the mismatch that made this section useless is now impossible by construction.
-  const round = resolveRound(currentSpeakTopic());
-  if (!round?.framework || !round?.technique) return;
-  const { topic, technique } = round;
-
-  // For a typed topic the chip names the purpose the user chose; the source chip
-  // beside it is what says the topic is theirs.
-  const isCustom = topic.kind === "custom";
-  els.speakTopicKind.textContent = isCustom
-    ? (PURPOSE_LABELS[topic.purpose] || "Your topic")
-    : (speakKindLabels[topic.kind] || "Topic");
-  els.speakTopicKind.dataset.kind = isCustom ? (PURPOSE_KIND[topic.purpose] || "debate") : topic.kind;
-  els.speakTopicText.textContent = topic.text;
-  if (els.speakTopicSource) {
-    els.speakTopicSource.textContent = isCustom ? "Your topic" : "From the library";
-  }
-  // A typed topic is not in the dropdown, so the select is disabled rather than
-  // left pointing at a library entry that is not the one on screen.
-  if (els.speakTopicSelect) {
-    els.speakTopicSelect.disabled = isCustom;
-    if (!isCustom) els.speakTopicSelect.value = String(speakCursor % speakTopics.length);
-  }
 
   const mode = frameworkModeById(speakMode);
   const isArticulation = mode.id === "articulation";
-  els.speakModeTabs?.querySelectorAll("[data-speak-mode]").forEach((button) => {
+  els.speakModeTabs.querySelectorAll("[data-speak-mode]").forEach((button) => {
     const on = button.dataset.speakMode === mode.id;
     button.classList.toggle("active", on);
     button.setAttribute("aria-selected", String(on));
   });
   if (els.speakFrameworkCard) els.speakFrameworkCard.hidden = isArticulation;
   if (els.speakFrameworkSplit) els.speakFrameworkSplit.hidden = isArticulation;
+  if (els.speakFkdCard) els.speakFkdCard.hidden = isArticulation;
   if (els.speakArticulationCard) els.speakArticulationCard.hidden = !isArticulation;
 
   if (!isArticulation) {
-    const framework = activeFramework(round.framework);
-    els.speakFrameworkName.textContent = framework.name;
-    els.speakFrameworkWhen.textContent = framework.whenToUse;
-    els.speakFrameworkDefinition.textContent = framework.definition;
-    // Only the new frameworks carry a tagline; the older ones hide the line.
-    els.speakFrameworkTagline.textContent = framework.tagline || "";
-    els.speakFrameworkTagline.hidden = !framework.tagline;
-    els.speakFrameworkSteps.innerHTML = framework.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
-    els.speakFrameworkExample.querySelector("p").textContent = framework.example;
+    const [storyId, fkdId] = mode.frameworkIds;
+    fillFramework("speakFramework", frameworkById(storyId));
+    els.speakFrameworkExample.querySelector("p").textContent = frameworkById(storyId).example;
+    fillFramework("speakFkd", frameworkById(fkdId));
+    document.querySelector("#speakFkdExample p").textContent = frameworkById(fkdId).example;
 
+    // The storytelling technique still changes every day, taken from the day's topic.
+    const { technique } = resolveRound(speakTopics[dailyIndex(speakTopics.length)]);
     els.speakTechniqueName.textContent = technique.name;
     els.speakTechniqueDefinition.textContent = technique.definition;
     els.speakReflectionText.textContent = technique.prompt;
@@ -1420,8 +1227,18 @@ function renderSpeak() {
   }
 
   renderRWords();
-  renderSpeakPracticeSessions();
   refreshIcons();
+}
+
+// Writes a framework into the card whose element ids start with `prefix`.
+function fillFramework(prefix, framework) {
+  const el = (suffix) => document.getElementById(`${prefix}${suffix}`);
+  el("Name").textContent = framework.name;
+  el("When").textContent = framework.whenToUse;
+  el("Definition").textContent = framework.definition;
+  el("Tagline").textContent = framework.tagline || "";
+  el("Tagline").hidden = !framework.tagline;
+  el("Steps").innerHTML = framework.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
 }
 
 function renderSpeakPracticeSessions() {
@@ -1437,191 +1254,9 @@ function renderSpeakPracticeSessions() {
   refreshIcons();
 }
 
-function formatClock(totalSeconds) {
-  const seconds = Math.max(0, Math.floor(totalSeconds));
-  const pad = (value) => String(value).padStart(2, "0");
-  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
-}
-
-function updateSpeakRecordTimer() {
-  if (!els.speakRecordTimer || !speakRecording.startedAt) return;
-  els.speakRecordTimer.textContent = formatClock((Date.now() - speakRecording.startedAt) / 1000);
-}
-
-function toggleSpeakRecording() {
-  if (speakRecording.recorder?.state === "recording") {
-    speakRecording.recorder.stop();
-    return;
-  }
-  openPreRecord();
-}
-
-// The checklist is the whole point of the pause: you name the reaction you are
-// going for before the mic is live, not while you are already talking.
-function openPreRecord() {
-  if (!els.preRecordDialog) {
-    void startSpeakRecording();
-    return;
-  }
-  cancelPowerPause();
-  els.preRecordDialog.showModal();
-  els.preRecordFeelingInput?.focus();
-  refreshIcons();
-}
-
-function closePreRecord() {
-  cancelPowerPause();
-  if (els.preRecordDialog?.open) els.preRecordDialog.close();
-}
-
-// Clears a countdown in flight. This also runs on the dialog's close event, so
-// dismissing the dialog mid-count can never leave a timer that opens the mic
-// three seconds later.
-function cancelPowerPause() {
-  if (preRecordCountdownId) clearInterval(preRecordCountdownId);
-  preRecordCountdownId = null;
-  if (els.preRecordCountdown) els.preRecordCountdown.hidden = true;
-  if (els.preRecordStartButton) els.preRecordStartButton.disabled = false;
-}
-
-// Three seconds of held silence, then the mic opens. Secret #1, enforced by the
-// UI rather than left to willpower.
-function beginPowerPause() {
-  if (preRecordCountdownId) return;
-  speakIntent = {
-    feeling: els.preRecordFeelingInput?.value.trim() || "",
-    outcome: els.preRecordOutcomeInput?.value.trim() || "",
-  };
-  renderSpeakIntent();
-  els.preRecordStartButton.disabled = true;
-  els.preRecordCountdown.hidden = false;
-  let remaining = 3;
-  els.preRecordCount.textContent = String(remaining);
-  preRecordCountdownId = window.setInterval(() => {
-    remaining -= 1;
-    if (remaining > 0) {
-      els.preRecordCount.textContent = String(remaining);
-      return;
-    }
-    cancelPowerPause();
-    if (els.preRecordDialog?.open) els.preRecordDialog.close();
-    void startSpeakRecording();
-  }, 1000);
-}
-
-// The intent line under the timer, so the target stays visible while you talk.
-function speakIntentLabel() {
-  const parts = [];
-  if (speakIntent.feeling) parts.push(`Feel: ${speakIntent.feeling}`);
-  if (speakIntent.outcome) parts.push(`Do: ${speakIntent.outcome}`);
-  return parts.join("  ·  ");
-}
-
-function renderSpeakIntent() {
-  if (!els.speakRecordIntent) return;
-  const label = speakIntentLabel();
-  els.speakRecordIntent.textContent = label;
-  els.speakRecordIntent.hidden = !label;
-}
-
-async function startSpeakRecording() {
-  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-    els.speakRecordStatus.textContent = "This browser does not support microphone recording.";
-    return;
-  }
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const mimeType = typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
-    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-    speakRecording = { recorder, stream, chunks: [], startedAt: Date.now(), timerId: window.setInterval(updateSpeakRecordTimer, 250) };
-    recorder.addEventListener("dataavailable", (event) => { if (event.data.size) speakRecording.chunks.push(event.data); });
-    recorder.addEventListener("stop", () => finishSpeakRecording(recorder.mimeType || "audio/webm"));
-    recorder.start();
-    els.speakRecordButton.classList.add("recording");
-    els.speakRecordButton.innerHTML = '<i data-lucide="square"></i><span>Stop recording</span>';
-    els.speakRecordStatus.textContent = "Listening… repeat the lesson clearly.";
-    renderSpeakIntent();
-    refreshIcons();
-  } catch (error) {
-    els.speakRecordStatus.textContent = error.name === "NotAllowedError" ? "Microphone permission was not granted." : "Could not start the microphone.";
-  }
-}
-
-async function finishSpeakRecording(mimeType) {
-  const duration = Math.max(0, Math.round((Date.now() - speakRecording.startedAt) / 1000));
-  const blob = new Blob(speakRecording.chunks, { type: mimeType });
-  speakRecording.stream?.getTracks().forEach((track) => track.stop());
-  if (speakRecording.timerId) clearInterval(speakRecording.timerId);
-  // speak_practice_sessions has no column for the checklist, so the intent rides
-  // along in the lesson label rather than being dropped on the way to Supabase.
-  const intent = speakIntentLabel();
-  const lesson = els.speakPracticeLessonInput.value.trim() || "Speak practice";
-  const session = {
-    id: crypto.randomUUID(), user_id: settings.ownerKey, lesson: intent ? `${lesson} — ${intent}` : lesson,
-    audio_path: "", audio_url: URL.createObjectURL(blob), duration_seconds: duration, rating: null, created_at: new Date().toISOString(),
-  };
-  state.speakPracticeSessions = [session, ...(state.speakPracticeSessions || [])].slice(0, 30);
-  speakRecording = { recorder: null, stream: null, chunks: [], startedAt: 0, timerId: null };
-  els.speakRecordButton.classList.remove("recording");
-  els.speakRecordButton.innerHTML = '<i data-lucide="mic"></i><span>Start recording</span>';
-  els.speakRecordTimer.textContent = formatClock(duration);
-  els.speakRecordStatus.textContent = `Saved a ${duration}s attempt. Rate it when you're ready.`;
-  persist();
-  renderSpeakPracticeSessions();
-  refreshIcons();
-
-  if (!canSync()) return;
-  const extension = mimeType.includes("ogg") ? "ogg" : mimeType.includes("mp4") ? "mp4" : "webm";
-  session.audio_path = `${settings.ownerKey}/${session.id}.${extension}`;
-  try {
-    await uploadSpeakPracticeAudio(session.audio_path, blob, mimeType);
-    await upsertSupabase("speak_practice_sessions", session);
-    els.speakRecordStatus.textContent = "Saved to your private practice history.";
-  } catch (error) {
-    session.audio_path = "";
-    await upsertSupabase("speak_practice_sessions", session).catch(() => {});
-    els.speakRecordStatus.textContent = "Kept on this device; cloud upload was unavailable.";
-  }
-  persist();
-  renderSpeakPracticeSessions();
-}
-
-function updateSpeakPracticeRating(id, rating) {
-  const session = state.speakPracticeSessions.find((entry) => entry.id === id);
-  if (!session || rating < 1 || rating > 5) return;
-  session.rating = rating;
-  persist();
-  renderSpeakPracticeSessions();
-  void upsertSupabase("speak_practice_sessions", session);
-}
-
 function replaySpeakCards() {
-  const cards = document.querySelectorAll("#speakView .speak-topic-card, #speakView .speak-framework-card, #speakView .speak-reflection-card");
+  const cards = document.querySelectorAll("#speakView .speak-framework-card, #speakView .speak-reflection-card, #speakView .speak-articulation");
   cards.forEach((card) => { card.classList.remove("round-in"); void card.offsetWidth; card.classList.add("round-in"); });
-}
-
-function pickDifferent(current, length) {
-  if (length <= 1) return current;
-  let next = current;
-  while (next === current) next = Math.floor(Math.random() * length);
-  return next;
-}
-
-// Only the topic is redrawn. Everything else follows from it.
-function newPracticeRound() {
-  speakCustomTopic = null;
-  speakCursor = pickDifferent(speakCursor ?? 0, speakTopics.length);
-  if (els.speakTopicInput) els.speakTopicInput.value = "";
-  replaySpeakCards();
-  renderSpeak();
-}
-
-function useCustomTopic() {
-  const text = els.speakTopicInput?.value.trim();
-  if (!text) return;
-  speakCustomTopic = { kind: "custom", text, purpose: els.speakPurposeInput?.value || "reflect" };
-  replaySpeakCards();
-  renderSpeak();
 }
 
 function daysSinceKey(dateKey) {
@@ -1669,37 +1304,43 @@ function interleaveSentences(first, second) {
   return out;
 }
 
-// Build a fresh practice set for a position: 4 R, 4 S, 1 TH and 1 SH (R_SET_MIX),
-// skipping anything on cooldown. R and S alternate as they always have, then the
-// single TH and SH slot in at spread-out positions so they never land side by side.
+// Build a fresh practice set for a tab, using that tab's SET_MIX and skipping
+// anything on cooldown. S fills the set; the R sentences slot in at spread-out
+// spots (3rd and 7th) so they never land side by side.
 function buildRSet(group) {
   const pools = articulationPools[group] || {};
+  const mix = SET_MIX[group] || {};
   const eligibleFor = (sound) => shuffle((pools[sound] || [])
     .map((text, index) => ({ id: `${group}-${sound}-${index}`, text, sound }))
     .filter((sentence) => !isSentenceOnCooldown(sentence.id)));
-  const eligible = Object.fromEntries(Object.keys(R_SET_MIX).map((sound) => [sound, eligibleFor(sound)]));
-  const picked = Object.fromEntries(Object.entries(R_SET_MIX).map(([sound, count]) => [sound, eligible[sound].slice(0, count)]));
+  const eligible = Object.fromEntries(Object.keys(mix).map((sound) => [sound, eligibleFor(sound)]));
+  const picked = Object.fromEntries(Object.entries(mix).map(([sound, count]) => [sound, eligible[sound].slice(0, count)]));
 
-  let combined = interleaveSentences(picked.R, picked.S);
-  // Spread the two singles through the R/S run rather than tacking them on the end.
-  [...picked.TH, ...picked.SH].forEach((sentence, slot) => {
-    combined.splice(Math.min(3 + slot * 4, combined.length), 0, sentence);
+  let combined = [...(picked.S || [])];
+  (picked.R || []).forEach((sentence, slot) => {
+    combined.splice(Math.min(2 + slot * 4, combined.length), 0, sentence);
   });
   if (combined.length < R_SET_SIZE) {
     // A sound whose pool is thinned by cooldown gives its slots back to the others
     // so a set is always full rather than short.
     const used = new Set(combined.map((sentence) => sentence.id));
-    const extras = Object.keys(R_SET_MIX).flatMap((sound) => eligible[sound]).filter((sentence) => !used.has(sentence.id));
+    const extras = Object.keys(mix).flatMap((sound) => eligible[sound]).filter((sentence) => !used.has(sentence.id));
     combined = combined.concat(extras.slice(0, R_SET_SIZE - combined.length));
   }
   return combined.map((sentence) => sentence.id);
+}
+
+// A saved set from before the S-focus change can still hold TH or SH ids.
+function setMatchesMix(group, ids) {
+  const sounds = SET_MIX[group] || {};
+  return ids.every((id) => id.startsWith(`${group}-`) && id.slice(group.length + 1).split("-")[0] in sounds);
 }
 
 function renderRWords() {
   if (!els.rList) return;
   purgeExpiredCooldowns();
   let active = state.rPractice.sets[rGroup];
-  if (!active || active.date !== todayKey() || !Array.isArray(active.ids) || !active.ids.length) {
+  if (!active || active.date !== todayKey() || !Array.isArray(active.ids) || !active.ids.length || !setMatchesMix(rGroup, active.ids)) {
     active = { date: todayKey(), ids: buildRSet(rGroup) };
     state.rPractice.sets[rGroup] = active;
     persist();
@@ -1753,14 +1394,19 @@ function renderFinanceNotes() {
 const DEFAULT_TITLE = typeof document === "undefined" ? "" : document.title;
 const FINANCE_TITLES = { "": "Finance", "4s-spending-framework": "The 4 S's of Spending" };
 
+// Finance has one guide, so "/finance" opens it directly instead of a list.
+const DEFAULT_FINANCE_PAGE = "4s-spending-framework";
+
 function showFinancePage(page, { updateUrl = true } = {}) {
-  const slug = page in FINANCE_TITLES ? page : "";
+  const slug = page && page in FINANCE_TITLES ? page : DEFAULT_FINANCE_PAGE;
   document.querySelectorAll("[data-finance-page]").forEach((panel) => {
-    panel.hidden = panel.dataset.financePage !== (slug || "index");
+    panel.hidden = panel.dataset.financePage !== slug;
   });
   document.title = `${FINANCE_TITLES[slug]} | Life Flow`;
-  const path = slug ? `/finance/${slug}` : "/finance";
+  const path = `/finance/${slug}`;
   if (updateUrl && location.pathname !== path) history.pushState(null, "", path);
+  // A bare "/finance" link still works; it just lands on the guide's own URL.
+  else if (!updateUrl && parseFinancePath(location.pathname) === "") history.replaceState(null, "", path);
   if (els.financeView.classList.contains("active")) {
     indexCards(els.financeView);
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });

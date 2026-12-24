@@ -98,13 +98,13 @@ export const goalGroups2027 = [
       ] },
   ] },
   { key: "growth", title: "Personal Growth & Service", icon: "heart-handshake", accent: "#ff9738", goals: [
-    { text: "Complete Duke of Edinburgh Bronze by June 2027",
+    { text: "Complete Duke of Edinburgh Silver",
       actions: [
         "Log this week's hours for your Duke of Ed activities.",
         "Check which section (physical, skill, volunteering, adventure) is furthest behind.",
         "Message your Duke of Ed leader with one question about the adventure journey.",
       ] },
-    { text: "Hold a 5-minute conversation in Tamil by December 2027 (practise 10 minutes, 3 times a week)",
+    { text: "Hold a 5-minute conversation in Tamil by December 2027 (practise 10 minutes a day)",
       actions: [
         "Learn 5 Tamil phrases you'd use at dinner and say them to a family member.",
         "10 minutes of Tamil practice: listen, then repeat out loud.",

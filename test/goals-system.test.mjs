@@ -247,12 +247,12 @@ test("alerts are what is overdue or due within a month, and done items never ale
 test("week summary counts each habit against its own target", () => {
   let log = {};
   for (const day of ["2027-01-04", "2027-01-05", "2027-01-06"]) log = setHabit(log, day, "pushups", true);
-  for (const day of ["2027-01-04", "2027-01-06", "2027-01-08"]) log = setHabit(log, day, "tamil", true);
+  for (const day of ["2027-01-04", "2027-01-06"]) log = setHabit(log, day, "mirror", true);
   const summary = weekSummary(log, "2027-01-04");
   const row = (id) => summary.rows.find((item) => item.habit.id === id);
   assert.equal(row("pushups").count, 3);
   assert.equal(row("pushups").met, false);
-  assert.equal(row("tamil").met, true);
+  assert.equal(row("mirror").met, true);
   assert.ok(summary.missed.every((item) => !item.met));
   assert.ok(summary.percent > 0 && summary.percent < 100);
   assert.equal(weekSummary({}, "2027-01-04").percent, 0);

@@ -60,17 +60,20 @@ export function formatShortDate(dateKey) {
 
 // `target` is how many days a week the habit is meant to happen. Seven means
 // every day, and those are the ones the daily bar counts. The weekly ones
-// (Tamil, training, English, presenting) show "2/3 this week" instead.
+// (business lunch block, mirror practice, Duke of Ed log, job hunt) show
+// "2/5 this week" instead. These are the systems Aran chose on 2026-12-24.
 export const HABITS = [
   { id: "pushups", label: "30 push-ups", target: 7 },
   { id: "plank", label: "5 minute plank", target: 7 },
   { id: "pullups", label: "Pull-ups", target: 7 },
-  { id: "bed", label: "In bed on time", target: 7 },
-  { id: "read", label: "Read 10 pages", target: 7 },
-  { id: "tamil", label: "Tamil, 10 minutes", target: 3 },
-  { id: "basketball", label: "Basketball training", target: 3 },
-  { id: "english", label: "English grammar or essay, 30 minutes", target: 1 },
-  { id: "mirror", label: "Presentation practice at the mirror", target: 2 },
+  { id: "bed", label: "Phone downstairs by 9:45pm, lights out 10:10pm", target: 7 },
+  { id: "french", label: "French, 10 minutes", target: 7 },
+  { id: "tamil", label: "Tamil, 10 minutes", target: 7 },
+  { id: "read", label: "Read 10 minutes", target: 7 },
+  { id: "lunch", label: "Lunch: 30 minutes on one client task", target: 5 },
+  { id: "mirror", label: "Mirror practice, frameworks and storytelling", target: 2 },
+  { id: "duke", label: "Log Duke of Ed Silver hours", target: 1 },
+  { id: "hiring", label: "Look for a place that might be hiring", target: 1 },
 ];
 
 export const dailyHabits = (habits = HABITS) => habits.filter((habit) => habit.target >= 7);
@@ -241,7 +244,7 @@ export const DEADLINES = [
   { id: "apply", label: "Start applying for a part time job", date: "2027-04-01" },
   { id: "ofsaa", label: "OFSAA track and field (early June, check the dates)", date: "2027-06-01", approx: true },
   { id: "income", label: "$100 a month in recurring client income", date: "2027-06-30" },
-  { id: "duke", label: "Finish Duke of Edinburgh Bronze", date: "2027-06-30" },
+  { id: "duke", label: "Finish Duke of Edinburgh Silver", date: null },
   { id: "sleep85", label: "Average 8.5 hours of sleep on school nights", date: "2027-06-30" },
   { id: "job", label: "Have a part time job", date: "2027-07-01" },
   { id: "deca", label: "Join DECA for the new season (September)", date: "2027-09-01", approx: true },

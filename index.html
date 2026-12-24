@@ -67,6 +67,32 @@
             <p class="goal-step-action"><b>Do this today:</b> <span id="goalStepAction"></span></p>
             <button class="see-all goal-step-more" type="button" data-view="me">See all 2027 goals <i data-lucide="chevron-right"></i></button>
           </section>
+          <section class="surface review-nudge" id="reviewNudge" aria-labelledby="reviewNudgeTitle" hidden>
+            <span class="goal-step-label"><i data-lucide="refresh-cw"></i> <span id="reviewNudgeTitle">Sunday review</span></span>
+            <p>It&rsquo;s Sunday. Take 10 minutes to look at your week and pick one focus for next week.</p>
+            <button class="primary-button" id="reviewNudgeButton" type="button"><i data-lucide="check"></i><span>Start the review</span></button>
+          </section>
+          <section class="surface habit-card" id="habitCard" aria-labelledby="habitTitle">
+            <div class="goal-step-top">
+              <span class="goal-step-label"><i data-lucide="check"></i> <span id="habitTitle">Daily checklist</span></span>
+              <span class="goal-step-count" id="habitCount"></span>
+            </div>
+            <div class="habit-days" role="group" aria-label="Which day to tick">
+              <button class="habit-day active" type="button" data-habit-day="today" aria-pressed="true">Today</button>
+              <button class="habit-day" type="button" data-habit-day="yesterday" aria-pressed="false">Yesterday</button>
+            </div>
+            <div class="goals-bar goals-bar-lg" id="habitBar" role="progressbar" aria-label="Daily checklist" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="habitBarFill"></i></div>
+            <p class="habit-focus" id="habitFocus" hidden></p>
+            <div id="habitList"></div>
+            <p class="habit-streak" id="habitStreak"></p>
+          </section>
+          <section class="surface alert-card" id="alertCard" aria-labelledby="alertTitle">
+            <div class="goal-step-top">
+              <span class="goal-step-label"><i data-lucide="alarm-clock"></i> <span id="alertTitle">Deadline alerts</span></span>
+            </div>
+            <div id="alertBody"></div>
+            <button class="see-all goal-step-more" type="button" data-view="me">All deadlines <i data-lucide="chevron-right"></i></button>
+          </section>
           <section class="surface motivation-card" aria-label="Motivation">
             <div class="motivation-header">
               <span class="motivation-icon" aria-hidden="true"><i data-lucide="flame"></i></span>
@@ -177,7 +203,34 @@
         </section>
 
         <section class="view" id="meView" role="tabpanel" tabindex="0" aria-labelledby="meTitle">
-          <div class="section-heading section-heading-me"><div><h1 id="meTitle">2027 Goals</h1><p class="section-subtitle">Tap a goal when it&rsquo;s done. Saved automatically.</p></div></div>
+          <div class="section-heading section-heading-me"><div><h1 id="meTitle">2027 Goals</h1><p class="section-subtitle">Your numbers, deadlines and weekly review. Tap a goal when it&rsquo;s done. Saved automatically.</p></div></div>
+          <section class="surface numbers-card" aria-labelledby="numbersTitle">
+            <div class="card-heading"><h2 id="numbersTitle">Progress numbers</h2><span>Log a number any time</span></div>
+            <ul class="metric-grid" id="metricList"></ul>
+          </section>
+          <section class="surface deadlines-card" id="deadlinesCard" aria-labelledby="deadlinesTitle">
+            <div class="card-heading"><h2 id="deadlinesTitle">Deadlines</h2><span id="deadlinesCount"></span></div>
+            <div id="deadlineList"></div>
+            <form class="deadline-form" id="deadlineForm" novalidate>
+              <input id="deadlineLabelInput" maxlength="80" autocomplete="off" placeholder="Add a deadline" aria-label="Deadline name" />
+              <input id="deadlineDateInput" type="date" min="2026-12-01" max="2028-12-31" aria-label="Deadline date" />
+              <button class="motivation-add-button" type="submit"><i data-lucide="plus"></i> Add</button>
+            </form>
+            <p class="motivation-add-error" id="deadlineError" role="alert" hidden>Type a name and pick a date.</p>
+          </section>
+          <section class="surface review-card" id="reviewCard" aria-labelledby="reviewTitle">
+            <div class="card-heading"><h2 id="reviewTitle">Sunday review</h2><span id="reviewStatus"></span></div>
+            <div id="reviewSummary"></div>
+            <form class="about-grid review-form" id="reviewForm" novalidate>
+              <div class="about-section">
+                <label>What went well<textarea id="reviewWins" rows="2" maxlength="400" placeholder="One or two wins from this week"></textarea></label>
+                <label>What slipped<textarea id="reviewSlipped" rows="2" maxlength="400" placeholder="What did you skip, and why?"></textarea></label>
+                <label>Next week&rsquo;s one focus<input id="reviewFocus" maxlength="120" autocomplete="off" placeholder="One thing, like push-ups before school every day" /></label>
+              </div>
+              <button class="primary-button review-save" type="submit"><i data-lucide="check"></i><span>Save review</span></button>
+            </form>
+            <div id="reviewHistory"></div>
+          </section>
           <section class="surface goals-card" aria-labelledby="goalsTitle">
             <div class="card-heading"><h2 id="goalsTitle">My 2027 Goals</h2><span id="goalsProgress"></span></div>
             <div class="goals-summary" id="goalsSummary"></div>

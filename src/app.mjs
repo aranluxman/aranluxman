@@ -31,6 +31,36 @@ import { createIcons } from "./icons.mjs";
 import { isLawsPath, LAW_AREAS, lawForDate, LAWS } from "./laws-library.mjs";
 import { usesForLaw } from "./laws-uses.mjs";
 import { GOALS_YEAR, goalGroups2027, goalStepForDate } from "./goals-2027.mjs";
+import {
+  currentFocus,
+  dayProgress,
+  deadlineAlerts,
+  isDateKey,
+  isHabitDone,
+  isSunday,
+  listDeadlines,
+  mergeNested,
+  mergeReviews,
+  METRICS,
+  metricChangesInWeek,
+  nextDeadline,
+  perfectStreak,
+  reviewDue,
+  schoolNightAverage,
+  setHabit,
+  setMetric,
+  sleepTarget,
+  weekStartKey,
+} from "./goals-system.mjs";
+import {
+  alertsHtml,
+  deadlinesHtml,
+  habitListHtml,
+  metricTileHtml,
+  pastReviewsHtml,
+  reviewSummaryHtml,
+  sleepTileHtml,
+} from "./goals-system-ui.mjs";
 import { DEFAULT_MOTIVATION_VIDEOS, parseYouTubeLink } from "./motivation.mjs";
 
 const STORE_KEY = "aran-life-flow-state";
@@ -533,6 +563,12 @@ const defaultState = {
   dukeProgress: { physical: 0, volunteering: 0, skill: 0 },
   memoryNotes: { family: "Everything I do is for them.", moments: "", future: "" },
   goalDone: {},
+  habitLog: {},
+  metricLog: {},
+  weeklyReviews: {},
+  deadlineDone: {},
+  deadlineDates: {},
+  customDeadlines: {},
   aboutMe: {},
   financeNotes: {},
   motivationVideos: DEFAULT_MOTIVATION_VIDEOS.map((video) => ({ ...video })),
@@ -626,6 +662,10 @@ function bindElements() {
     "greeting", "homeTitle", "currentDateText",
     "addTrackSessionButton",
     "addPushupsButton", "workoutList", "goalsList", "goalsProgress", "goalsSummary", "themeToggleButton",
+    "habitList", "habitCount", "habitBar", "habitBarFill", "habitFocus", "habitStreak",
+    "alertBody", "reviewNudge", "reviewNudgeButton", "metricList",
+    "deadlineList", "deadlinesCount", "deadlineForm", "deadlineLabelInput", "deadlineDateInput", "deadlineError",
+    "reviewSummary", "reviewForm", "reviewWins", "reviewSlipped", "reviewFocus", "reviewStatus", "reviewHistory",
     "speakFrameworkName", "speakFrameworkWhen", "speakFrameworkSteps",
     "speakFrameworkDefinition", "speakFrameworkExample", "speakFkdCard",
     "speakTechniqueName", "speakTechniqueDefinition", "speakTechniqueExample",
@@ -697,6 +737,7 @@ function wireEvents() {
     renderGoals();
     void upsertAppState();
   });
+  wireGoalSystemEvents();
   els.rTabs?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-r-group]");
     if (button) setRGroup(button.dataset.rGroup);
@@ -872,6 +913,7 @@ function render() {
   renderHome();
   renderWorkout();
   renderGoals();
+  renderGoalSystem();
   renderSpeak();
   renderMemoryNotes();
   renderSleep();
@@ -1140,6 +1182,195 @@ function renderGoals() {
   }
   renderHeroProgress(percent, total > 0 && done === total);
   refreshIcons();
+}
+
+// ---------------------------------------------------------------------------
+// Goal system: daily checklist, progress numbers, deadlines, Sunday review.
+// The rules live in goals-system.mjs and the markup in goals-system-ui.mjs.
+
+let habitDay = "today";
+let reviewDirty = false;
+
+const activeHabitDate = () => (habitDay === "yesterday" ? addDays(todayKey(), -1) : todayKey());
+
+function currentDeadlines() {
+  return listDeadlines({ dates: state.deadlineDates, done: state.deadlineDone, custom: state.customDeadlines }, todayKey());
+}
+
+// A re-render must not wipe a number or date someone is in the middle of typing.
+const isTypingIn = (element) => Boolean(element?.contains(document.activeElement) && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName));
+
+function renderGoalSystem() {
+  renderHabits();
+  renderAlerts();
+  renderMetrics();
+  renderDeadlines();
+  renderReview();
+  refreshIcons();
+}
+
+function renderHabits() {
+  if (!els.habitList) return;
+  const today = todayKey();
+  const dateKey = activeHabitDate();
+  els.habitList.innerHTML = habitListHtml(state.habitLog, dateKey, today);
+  const progress = dayProgress(state.habitLog, dateKey);
+  els.habitCount.textContent = `${progress.done} of ${progress.total} today`.replace("today", dateKey === today ? "today" : "yesterday");
+  els.habitBarFill.style.width = `${progress.percent}%`;
+  els.habitBar.setAttribute("aria-valuenow", String(progress.percent));
+  const streak = perfectStreak(state.habitLog, today);
+  els.habitStreak.textContent = streak >= 2 ? `${streak} perfect days in a row` : "";
+  const focus = currentFocus(state.weeklyReviews, today);
+  els.habitFocus.hidden = !focus;
+  els.habitFocus.textContent = focus ? `This week's focus: ${focus}` : "";
+  document.querySelectorAll("[data-habit-day]").forEach((button) => {
+    const active = button.dataset.habitDay === habitDay;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function renderAlerts() {
+  if (!els.alertBody) return;
+  const list = currentDeadlines();
+  els.alertBody.innerHTML = alertsHtml(deadlineAlerts(list), nextDeadline(list));
+}
+
+function renderMetrics() {
+  if (!els.metricList || isTypingIn(els.metricList)) return;
+  const today = todayKey();
+  const tiles = METRICS.map((metric) => metricTileHtml(metric, state.metricLog, today));
+  const sleep = sleepTileHtml(schoolNightAverage(state.sleepEntries), sleepTarget(today));
+  els.metricList.innerHTML = [...tiles.slice(0, 2), sleep, ...tiles.slice(2)].join("");
+}
+
+function renderDeadlines() {
+  if (!els.deadlineList || isTypingIn(els.deadlineList)) return;
+  const list = currentDeadlines();
+  els.deadlineList.innerHTML = deadlinesHtml(list);
+  els.deadlinesCount.textContent = `${list.filter((item) => !item.done).length} open`;
+}
+
+function renderReview() {
+  if (!els.reviewForm) return;
+  const today = todayKey();
+  const week = weekStartKey(today);
+  const saved = state.weeklyReviews[week];
+  els.reviewNudge.hidden = !reviewDue(today, state.weeklyReviews);
+  els.reviewStatus.textContent = saved ? "Saved for this week" : isSunday(today) ? "Due today" : "Best done on Sunday";
+  els.reviewSummary.innerHTML = reviewSummaryHtml(state.habitLog, week, metricChangesInWeek(state.metricLog, week), today);
+  els.reviewHistory.innerHTML = pastReviewsHtml(state.weeklyReviews, week);
+  if (!reviewDirty && !isTypingIn(els.reviewForm)) {
+    els.reviewWins.value = saved?.wins || "";
+    els.reviewSlipped.value = saved?.slipped || "";
+    els.reviewFocus.value = saved?.focus || "";
+  }
+}
+
+function changedGoalSystem() {
+  persist();
+  void upsertAppState();
+}
+
+function wireGoalSystemEvents() {
+  document.querySelectorAll("[data-habit-day]").forEach((button) => button.addEventListener("click", () => {
+    habitDay = button.dataset.habitDay;
+    renderHabits();
+  }));
+  els.habitList?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-habit]");
+    if (!button) return;
+    const id = button.dataset.habit;
+    const dateKey = activeHabitDate();
+    state.habitLog = setHabit(state.habitLog, dateKey, id, !isHabitDone(state.habitLog, dateKey, id));
+    changedGoalSystem();
+    renderHabits();
+    renderReview();
+    els.habitList.querySelector(`[data-habit="${id}"]`)?.focus({ preventScroll: true });
+  });
+  els.metricList?.addEventListener("submit", (event) => {
+    const form = event.target.closest("[data-metric-form]");
+    if (!form) return;
+    event.preventDefault();
+    const input = form.querySelector("input");
+    const value = Number(input.value);
+    if (!input.value.trim() || !Number.isFinite(value) || value < 0) {
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+      return;
+    }
+    state.metricLog = setMetric(state.metricLog, form.dataset.metricForm, todayKey(), Math.min(value, 100000));
+    input.blur();
+    changedGoalSystem();
+    renderMetrics();
+    renderReview();
+  });
+  els.metricList?.addEventListener("input", (event) => event.target.removeAttribute?.("aria-invalid"));
+  els.deadlineList?.addEventListener("click", (event) => {
+    const done = event.target.closest("[data-deadline-done]");
+    const remove = event.target.closest("[data-deadline-remove]");
+    if (done) {
+      const id = done.dataset.deadlineDone;
+      state.deadlineDone = { ...state.deadlineDone, [id]: state.deadlineDone[id] !== true };
+    } else if (remove) {
+      // A null stays behind so the deletion also reaches the other devices.
+      state.customDeadlines = { ...state.customDeadlines, [remove.dataset.deadlineRemove]: null };
+    } else {
+      return;
+    }
+    changedGoalSystem();
+    renderDeadlines();
+    renderAlerts();
+    refreshIcons();
+  });
+  els.deadlineList?.addEventListener("change", (event) => {
+    const input = event.target.closest("[data-deadline-date]");
+    if (!input) return;
+    state.deadlineDates = { ...state.deadlineDates, [input.dataset.deadlineDate]: isDateKey(input.value) ? input.value : "" };
+    input.blur();
+    changedGoalSystem();
+    renderDeadlines();
+    renderAlerts();
+    refreshIcons();
+  });
+  els.deadlineForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const label = els.deadlineLabelInput.value.trim();
+    const date = els.deadlineDateInput.value;
+    els.deadlineError.hidden = Boolean(label) && isDateKey(date);
+    if (els.deadlineError.hidden === false) return;
+    const id = `custom-${crypto.randomUUID().slice(0, 8)}`;
+    state.customDeadlines = { ...state.customDeadlines, [id]: { label, date } };
+    els.deadlineLabelInput.value = "";
+    els.deadlineDateInput.value = "";
+    changedGoalSystem();
+    renderDeadlines();
+    renderAlerts();
+    refreshIcons();
+  });
+  els.reviewForm?.addEventListener("input", () => { reviewDirty = true; });
+  els.reviewForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const review = {
+      wins: els.reviewWins.value.trim(),
+      slipped: els.reviewSlipped.value.trim(),
+      focus: els.reviewFocus.value.trim(),
+      savedAt: Date.now(),
+    };
+    if (!review.wins && !review.slipped && !review.focus) return;
+    state.weeklyReviews = { ...state.weeklyReviews, [weekStartKey(todayKey())]: review };
+    reviewDirty = false;
+    changedGoalSystem();
+    renderReview();
+    renderHabits();
+    els.reviewStatus.textContent = "Saved";
+  });
+  els.reviewNudgeButton?.addEventListener("click", () => {
+    void setView("me").then(() => {
+      document.getElementById("reviewCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      els.reviewWins?.focus({ preventScroll: true });
+    });
+  });
 }
 
 // The ring on Home mirrors overall goal completion now that the daily
@@ -1810,6 +2041,7 @@ function handleDateRollover() {
   const today = todayKey();
   if (today === lastRenderedDay) return;
   lastRenderedDay = today;
+  habitDay = "today";
   state.selectedDate = today;
   state.monthCursor = `${today.slice(0, 7)}-01`;
   persist();
@@ -1942,6 +2174,12 @@ async function syncFromSupabase() {
       const { appData, ...prefs } = saved.preferences || {};
       if (appData) {
         state.goalDone = { ...(appData.goalDone || {}), ...state.goalDone };
+        state.habitLog = mergeNested(appData.habitLog, state.habitLog);
+        state.metricLog = mergeNested(appData.metricLog, state.metricLog);
+        state.weeklyReviews = mergeReviews(appData.weeklyReviews, state.weeklyReviews);
+        state.deadlineDone = mergeNested(appData.deadlineDone, state.deadlineDone);
+        state.deadlineDates = mergeNested(appData.deadlineDates, state.deadlineDates);
+        state.customDeadlines = mergeNested(appData.customDeadlines, state.customDeadlines);
         state.aboutMe = { ...(appData.aboutMe || {}), ...state.aboutMe };
         state.financeNotes = { ...(appData.financeNotes || {}), ...state.financeNotes };
         // A list can't be merged key-by-key (removals would come back), so the
@@ -2122,6 +2360,12 @@ async function upsertAppState() {
       darkMode: settings.darkMode,
       appData: {
         goalDone: state.goalDone,
+        habitLog: state.habitLog,
+        metricLog: state.metricLog,
+        weeklyReviews: state.weeklyReviews,
+        deadlineDone: state.deadlineDone,
+        deadlineDates: state.deadlineDates,
+        customDeadlines: state.customDeadlines,
         aboutMe: state.aboutMe,
         financeNotes: state.financeNotes,
         motivationVideos: state.motivationVideos,
@@ -2256,6 +2500,7 @@ function setView(view) {
     const active = document.getElementById(`${view}View`);
     if (direction) active.classList.add(direction);
     moveNavPill();
+    if (view === "home" || view === "me") renderGoalSystem();
     indexCards(active);
     refreshIcons();
     // Scroll position is per-app, not per-panel; land at the top of the new tab.
@@ -2281,6 +2526,12 @@ function normalizeState(saved) {
     fitnessLog: Array.isArray(saved.fitnessLog) ? saved.fitnessLog : [],
     rewards: Array.isArray(saved.rewards) ? saved.rewards : [],
     goalDone: { ...(saved.goalDone || {}) },
+    habitLog: { ...(saved.habitLog || {}) },
+    metricLog: { ...(saved.metricLog || {}) },
+    weeklyReviews: { ...(saved.weeklyReviews || {}) },
+    deadlineDone: { ...(saved.deadlineDone || {}) },
+    deadlineDates: { ...(saved.deadlineDates || {}) },
+    customDeadlines: { ...(saved.customDeadlines || {}) },
     aboutMe: { ...(saved.aboutMe || {}) },
     financeNotes: { ...(saved.financeNotes || {}) },
     motivationVideos: Array.isArray(saved.motivationVideos) ? saved.motivationVideos : DEFAULT_MOTIVATION_VIDEOS.map((video) => ({ ...video })),

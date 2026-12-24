@@ -9,6 +9,9 @@ A calm personal dashboard for goals, speaking practice, finance guides, and dail
   Storytelling tab (Story Showing + Feel / Know / Do) and the 10 secrets, each with day-to-day uses
 - 2027 goals (`src/goals-2027.mjs`) with an overall percentage and per-category breakdown, saved
   automatically. Home shows one goal per day with one small action to do today
+- 2027 goal system (`src/goals-system.mjs`, markup in `src/goals-system-ui.mjs`): a daily checklist on Home
+  (habit targets are editable in `HABITS`), progress numbers with a pace check, deadline alerts, and a Sunday
+  review on the 2027 Goals tab. Everything syncs inside the existing `appData` JSON, so no migration is needed
 - Dark and light themes (toggle on the page, or in Settings)
 - Law of the Day on Home (one of the 48 Laws of Power, in order, one per day) that
   opens the full list at `/laws`, with how-to-use or how-to-defend tips and one real use
